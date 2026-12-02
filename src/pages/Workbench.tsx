@@ -15,6 +15,7 @@ export default function Workbench() {
   const [values, setValues] = useState({ ...scenarios[0].values })
   const [excluded, setExcluded] = useState<string[]>([])
   const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
   const run = runs[0]
   function choose(index: number) {
     setScenario(index)
@@ -24,13 +25,19 @@ export default function Workbench() {
   function toggle(id: string) {
     setExcluded(excluded.includes(id) ? excluded.filter(value => value !== id) : [...excluded, id])
   }
+  async function submit(event: React.FormEvent) {
+    event.preventDefault()
+    if (busy) return
+    setBusy(true)
+    setError('')
+    const message = await workspace.run(values, scenarios[scenarioIndex].name, items.filter(item => !excluded.includes(item.id)).map(item => item.id))
+    setBusy(false)
+    if (message) setError(message)
+  }
   return <main>
-    <SectionHead title={meta.modules[2]} hint="选择方案与输入记录，生成可以复核的结果。" />
+    <SectionHead title={meta.modules[2]} hint="选择方案与输入记录，生成可以复核的发袋单；演算不扣库存，签发时才整单扣袋。" />
     <div className="work-grid">
-      <form className="panel" noValidate onSubmit={event => {
-        event.preventDefault()
-        setError(workspace.run(values, scenarios[scenarioIndex].name, items.filter(item => !excluded.includes(item.id)).map(item => item.id)))
-      }}>
+      <form className="panel" noValidate onSubmit={submit}>
         <h2>演算方案</h2><ScenarioPicker active={scenarioIndex} onChoose={choose} />
         <div className="form-grid compact">
           {controls.map(field => <FieldInput key={field.key} field={field} value={values[field.key] ?? ''}
@@ -39,10 +46,13 @@ export default function Workbench() {
         <fieldset className="checklist"><legend>输入记录</legend>
           {items.map(item => <label key={item.id}><input type="checkbox" checked={!excluded.includes(item.id)} onChange={() => toggle(item.id)} />{item.name}</label>)}
         </fieldset>
-        <div className="actions"><Button primary type="submit" disabled={role === 'reader'}>{meta.action}</Button>
+        <div className="actions"><Button primary type="submit" disabled={role === 'reader' || busy} data-testid="run-calculate">
+          {busy ? '演算中…' : meta.action}
+        </Button>
           {run && <Link className="app-link" to="/handoff">转到{meta.modules[3]}</Link>}
         </div>
         {error && <p className="feedback" role="alert">{error}</p>}
+        <p className="line-note">更正清点数或申领数后，只有引用这些记录的待签发单会被标记「需重算」；已签发单照原单交接。</p>
       </form>
       {run ? <ResultPanel result={run.result} /> : <section className="panel"><h2>等待演算</h2><p>{meta.method}</p></section>}
     </div>

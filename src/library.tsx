@@ -7,6 +7,7 @@ const classes = (primary: boolean, existing?: string) => ['app-button', primary 
 type ButtonProps = Pick<ButtonHTMLAttributes<HTMLButtonElement>, 'type' | 'onClick' | 'disabled' | 'aria-label' | 'className'> & {
   primary?: boolean
   children: ReactNode
+  'data-testid'?: string
 }
 
 export function Button({ primary = false, className, children, ...props }: ButtonProps) {
